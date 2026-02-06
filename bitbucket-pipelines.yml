@@ -8,7 +8,7 @@ clone:
 pipelines:
   default:
     - step:
-        name: Build VectorCAST Demo
+        name: Build/Execute VectorCAST Demo
         runs-on:
           - self.hosted
           - linux.shell
@@ -28,14 +28,15 @@ pipelines:
           # --- Envronment Debug ---
           - |
             echo -e "=== Runner Environment ==="
-            echo -e "Current dir         = $PWD" 
-            echo -e "Current user        = $USER"
-            echo -e "BITBUCKET_CLONE_DIR = $BITBUCKET_CLONE_DIR"
-            echo -e "BITBUCKET_WORKSPACE = $BITBUCKET_WORKSPACE"
-            echo -e "BITBUCKET_COMMIT    = $BITBUCKET_COMMIT"
-            echo -e "BITBUCKET_REPO_SLUG = $BITBUCKET_REPO_SLUG"
-            echo -e "BITBUCKET_EMAIL     = $BITBUCKET_EMAIL"
-            echo -e "BITBUCKET_API_TOKEN = $BITBUCKET_API_TOKEN" 
+            echo -e "Current dir            = $PWD" 
+            echo -e "Current user           = $USER"
+            echo -e "BITBUCKET_CLONE_DIR    = $BITBUCKET_CLONE_DIR"
+            echo -e "BITBUCKET_WORKSPACE    = $BITBUCKET_WORKSPACE"
+            echo -e "BITBUCKET_COMMIT       = $BITBUCKET_COMMIT"
+            echo -e "BITBUCKET_REPO_SLUG    = $BITBUCKET_REPO_SLUG"
+            echo -e "BITBUCKET_EMAIL        = $BITBUCKET_EMAIL"
+            echo -e "BITBUCKET_BUILD_NUMBER = $BITBUCKET_BUILD_NUMBER"
+            echo -e "BITBUCKET_API_TOKEN    = $BITBUCKET_API_TOKEN" 
             echo -e "==========================\n\n"
 
 
@@ -44,10 +45,24 @@ pipelines:
           - bash $VCAST_DEMO_SRC_BASE/make_post.sh
 
           # --- Run Unit Tests ---
-          - $VECTORCAST_DIR/vpython $BITBUCKET_CLONE_DIR/vc_scripts/vcast_exec.py $VCAST_DEMO_SRC_BASE/vcast-workarea/vc_manage/PointOfSales_Manage.vcm --build-execute --incremental --jobs 6 --send_to_bitbucket
-
+          - $VECTORCAST_DIR/vpython $BITBUCKET_CLONE_DIR/vc_scripts/vcast_exec.py $VCAST_DEMO_SRC_BASE/vcast-workarea/vc_manage/PointOfSales_Manage.vcm --build-execute --incremental --jobs 6 --aggregate
+          - $VECTORCAST_DIR/vpython $BITBUCKET_CLONE_DIR/vc_scripts/send_cobertura_to_bitbucket.py $VCAST_DEMO_SRC_BASE/vcast-workarea/vc_manage/PointOfSales_Manage.vcm --generate_data
+          - ls -laR
         artifacts:
           - coverage/cobertura/cobertura.xml
           - test-results/**
           - reports/html/**
-          
+          - saved-metrics-data/**
+
+    - step:
+        name: Create reports
+        runs-on:
+          - self.hosted
+          - linux.shell
+          - vectorcast
+        script:
+          - ls -laR
+          - find . -name "*.bb_txt"
+          - git -C "$BITBUCKET_CLONE_DIR" submodule update --init --recursive --remote
+          - $VECTORCAST_DIR/vpython $BITBUCKET_CLONE_DIR/vc_scripts/send_cobertura_to_bitbucket.py $VCAST_DEMO_SRC_BASE/vcast-workarea/vc_manage/PointOfSales_Manage.vcm --send_data
+
