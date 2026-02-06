@@ -1,0 +1,53 @@
+# bitbucket-pipelines.yml
+# Simplified pipeline for self-hosted WSL/Linux runner only.
+
+clone:
+  depth: full
+  lfs: false
+
+pipelines:
+  default:
+    - step:
+        name: Build VectorCAST Demo
+        runs-on:
+          - self.hosted
+          - linux.shell
+          - vectorcast
+        script:
+          # --- Pull submodules (public GitHub repo) ---
+          - git -C "$BITBUCKET_CLONE_DIR" submodule update --init --recursive --remote
+
+          # --- Envronment Setup ---
+          - export VCAST_DEMO_SRC_BASE="$BITBUCKET_CLONE_DIR/CurrentRelease"
+          - export VECTORCAST_DIR=/home/tms/vcast/2025sp3
+          - export VECTOR_LICENSE_FILE=7650@vadcpctlic1.vi.vector.int
+          - export PATH=$PATH:$VECTORCAST_DIR
+          - export WORKSPACE=$BITBUCKET_CLONE_DIR
+          - cd $WORKSPACE
+
+          # --- Envronment Debug ---
+          - |
+            echo -e "=== Runner Environment ==="
+            echo -e "Current dir         = $PWD" 
+            echo -e "Current user        = $USER"
+            echo -e "BITBUCKET_CLONE_DIR = $BITBUCKET_CLONE_DIR"
+            echo -e "BITBUCKET_WORKSPACE = $BITBUCKET_WORKSPACE"
+            echo -e "BITBUCKET_COMMIT    = $BITBUCKET_COMMIT"
+            echo -e "BITBUCKET_REPO_SLUG = $BITBUCKET_REPO_SLUG"
+            echo -e "BITBUCKET_EMAIL     = $BITBUCKET_EMAIL"
+            echo -e "BITBUCKET_API_TOKEN = $BITBUCKET_API_TOKEN" 
+            echo -e "==========================\n\n"
+
+
+          # --- Build section ---
+          - echo "Running make_post.sh..."
+          - bash $VCAST_DEMO_SRC_BASE/make_post.sh
+
+          # --- Run Unit Tests ---
+          - $VECTORCAST_DIR/vpython $BITBUCKET_CLONE_DIR/vc_scripts/vcast_exec.py $VCAST_DEMO_SRC_BASE/vcast-workarea/vc_manage/PointOfSales_Manage.vcm --build-execute --incremental --jobs 6 --send_to_bitbucket
+
+        artifacts:
+          - coverage/cobertura/cobertura.xml
+          - test-results/**
+          - reports/html/**
+          
