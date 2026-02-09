@@ -155,17 +155,17 @@ After sending the data to BitBucket, the resulting report currently looks like t
 # Known issues
 - There's a bug in the Bitbucket Cloud Implementation that make the Markdown report look like this.  
 ![](docs/images/BugWithMDReader.png)
-BitBucket fixed the issue in 2020 on the Data Server Version (old). It not on the Cloud Implementation.  
+BitBucket fixed the issue in 2020 on the Data Server Version (old). It is not been fixed in the Cloud Implementation.  
 
 
 # Change log
-2/2022 - Initial release of bitbucket-pipelines support
+2/2026 - Initial release of bitbucket-pipelines support
 
 # Licensing Information
 
 The MIT License
 
-Copyright 2020 Vector Informatik, GmbH.
+Copyright 2026 Vector Informatik, GmbH.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
